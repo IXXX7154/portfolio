@@ -36,7 +36,32 @@
       linear-gradient(176deg,#6a4f8c 0%,#5f4676 18%,#654765 40%,#6f4a58 62%,#7a4d46 82%,#8a5642 100%);
     transition:transform 1s cubic-bezier(.3,.9,.3,1);
   }
-  .grain{position:fixed;inset:0;z-index:1;pointer-events:none;background:url(assets/paper.jpg) center/cover;opacity:.16;mix-blend-mode:overlay}
+  .grain{
+    position:fixed;inset:0;z-index:1;pointer-events:none;
+    background:url(assets/paper.jpg) center/cover;opacity:.16;mix-blend-mode:overlay;
+    will-change:transform;animation:grainDrift 7s steps(7) infinite;
+  }
+  @keyframes grainDrift{
+    0%{transform:translate3d(0,0,0) scale(1.06)}
+    33%{transform:translate3d(-1.2%,.8%,0) scale(1.06)}
+    66%{transform:translate3d(.9%,-1%,0) scale(1.06)}
+    100%{transform:translate3d(0,0,0) scale(1.06)}
+  }
+
+  /* 环境层：两团会漂的暖光/冷光，静止时画面也在呼吸 */
+  .ambient{
+    position:fixed;inset:-18%;z-index:1;pointer-events:none;mix-blend-mode:screen;
+    background:
+      radial-gradient(26% 24% at 28% 36%,rgba(255,196,140,.13) 0%,rgba(255,196,140,0) 62%),
+      radial-gradient(24% 22% at 74% 62%,rgba(178,140,230,.12) 0%,rgba(178,140,230,0) 64%);
+    animation:ambientDrift 52s ease-in-out infinite alternate;
+    will-change:transform;
+  }
+  @keyframes ambientDrift{
+    0%{transform:translate3d(-2%,1.5%,0) scale(1)}
+    50%{transform:translate3d(1.5%,-1%,0) scale(1.05)}
+    100%{transform:translate3d(3%,2%,0) scale(1.02)}
+  }
   .vig{position:fixed;inset:0;z-index:1;pointer-events:none;background:radial-gradient(120% 120% at 50% 50%,rgba(0,0,0,0) 42%,rgba(0,0,0,.34) 100%)}
 
   /* ---------- 分屏 ---------- */
@@ -166,6 +191,34 @@
   .s3 .ring::before,.s3 .ring::after{content:"";position:absolute;background:rgba(242,237,230,.45)}
   .s3 .ring::before{left:50%;top:-12px;width:1px;height:9px}
   .s3 .ring::after{left:50%;bottom:-12px;width:1px;height:9px}
+  /* 撕开换作品 */
+  .s3 .tearL{
+    position:absolute;inset:0;z-index:4;overflow:hidden;
+    clip-path:inset(0 var(--tear,0px) 0 0);
+    will-change:clip-path,transform;
+  }
+  .s3 .tearL img{display:block;width:100%;height:100%;object-fit:cover}
+  .s3 .tearL::after{
+    content:"";position:absolute;inset:0;
+    background:linear-gradient(90deg,rgba(20,10,30,0) 82%,rgba(20,10,30,.35) 100%);
+    opacity:var(--tearOp,0);
+  }
+  .s3 .tearSeam{
+    position:absolute;top:0;bottom:0;right:0;width:14px;pointer-events:none;
+    background:linear-gradient(90deg,rgba(255,255,255,0),rgba(242,237,230,.92) 42%,#fff 52%,rgba(242,237,230,.5) 64%,rgba(255,255,255,0));
+    box-shadow:0 0 26px rgba(255,240,220,.35);
+    transform:translateX(7px);
+    opacity:var(--tearOp,0);
+  }
+  .s3 .tearHint{
+    position:absolute;left:50%;bottom:clamp(96px,14vh,140px);transform:translateX(-50%);
+    z-index:6;font:9px/1 "Segoe UI",sans-serif;letter-spacing:.34em;color:rgba(242,237,230,.55);
+    pointer-events:none;transition:opacity .3s;
+  }
+  .s3.dragging .tearHint{opacity:0}
+  .s3.dragging .ring{opacity:0}
+  .s3.dragging .focus{opacity:0}
+
   .s3 .head{
     position:absolute;left:clamp(20px,3.6vw,56px);top:clamp(70px,10vh,118px);z-index:5;pointer-events:none;
     padding:18px 120px 34px 0;
@@ -504,6 +557,7 @@
 
 <div class="bg" id="bg"></div>
 <div class="grain"></div>
+<div class="ambient" id="ambient"></div>
 <div class="vig"></div>
 <div class="cursor" id="cursor"></div>
 <canvas class="dust" id="dust"></canvas>
@@ -528,12 +582,12 @@
 </nav>
 
 <div class="rail" id="rail"><b class="on"></b><b></b><b></b><b></b><b></b></div>
-<div class="counter"><span class="dot"></span><i></i><span id="cnt">01 — 05</span></div>
+<div class="counter"><span class="dot"></span><i></i><span id="cnt">序 · 2026</span></div>
 
 <div class="track" id="track">
 
   <!-- ===== 01 卷首 ===== -->
-  <section class="sec s1">
+  <section class="sec s1" data-place="序 · 2026">
     <h1 class="big title"><span>张</span><span>路</span><span>欣</span></h1>
     <div class="kicker an d2">VISUAL · IMAGE · STORY</div>
     <p class="intro an d3">网络与新媒体出身，做过煤矿专题片、地方 H5、女装尺码的数据长图。习惯把一件事拆成画面、文字、数据三样，再拼回去。</p>
@@ -550,7 +604,7 @@
   </section>
 
   <!-- ===== 02 短片 ===== -->
-  <section class="sec s2">
+  <section class="sec s2" data-place="山西 · 阳泉">
     <div class="shot an d2">
       <div class="shards" id="shards"></div>
       <div class="play">▶ 12'40"</div>
@@ -571,10 +625,15 @@
   </section>
 
   <!-- ===== 03 摄影 ===== -->
-  <section class="sec s3">
+  <section class="sec s3" data-place="武汉 · 2025">
     <div class="photo"><img id="bgPhoto" src="assets/photos/p2.jpg" alt=""></div>
     <div class="focus" id="focus"><img id="fgPhoto" src="assets/photos/p2.jpg" alt="眨眼间"></div>
     <div class="ring" id="ring"></div>
+    <div class="tearL" id="tearL">
+      <img id="tearImg" src="assets/photos/p2.jpg" alt="">
+      <span class="tearSeam" id="tearSeam"></span>
+    </div>
+    <div class="tearHint" id="tearHint">向左拖 · 撕开看下一张</div>
 
     <div class="head an">
       <div class="kicker">02 / 摄影　五组</div>
@@ -593,7 +652,7 @@
   </section>
 
   <!-- ===== 04 设计 ===== -->
-  <section class="sec s4">
+  <section class="sec s4" data-place="数据 · 2024">
     <div class="long an d2"><img src="assets/long-data.jpg" alt="女装尺码数据长图"></div>
     <div class="magnify" id="magnify"></div>
     <div class="hintbar an d4">悬停暂停</div>
@@ -615,7 +674,7 @@
   </section>
 
   <!-- ===== 05 落款 ===== -->
-  <section class="sec s5">
+  <section class="sec s5" data-place="落款">
     <div class="wrap">
       <div class="kicker an d1" style="margin-bottom:18px">05 / 落款</div>
       <h2 class="title5 an d1">张路欣</h2>
@@ -797,7 +856,7 @@
       cur.classList.add('is-active');
 
       rail.forEach((b, k) => b.classList.toggle('on', k === S.i));
-      cnt.textContent = `${pad(S.i)} — ${pad(S.total - 1)}`;
+      cnt.textContent = cur.dataset.place || `${pad(S.i)} — ${pad(S.total - 1)}`;
       setProgress();
       document.body.dataset.sec = String(S.i);
       if (S.i === 3) setTimeout(rollNumbers, 380);
@@ -1177,25 +1236,95 @@
     }, { passive: true });
   }
 
-  /* ---------- 摄影：拖拽平移 ---------- */
+  /* ---------- 摄影：向左拖，撕开换下一张 ---------- */
   const s3 = document.querySelector('.s3');
-  const bgImg = document.getElementById('bgPhoto');
-  const fgImg = document.getElementById('fgPhoto');
-  let drag = null;
-  if (fine) {
-    s3.addEventListener('pointerdown', (e) => {
-      if (S.i !== 2) return;
-      drag = { x: e.clientX, pan: drag ? drag.pan : Number(s3.dataset.pan || 0) };
-    });
+  const tearL = document.getElementById('tearL');
+  const tearImg = document.getElementById('tearImg');
+  const tearHint = document.getElementById('tearHint');
+
+  const PHOTOS = [
+    { src: 'assets/photos/p2.jpg', name: '《眨眼间》' },
+    { src: 'assets/photos/p1.jpg', name: '《DAY》' },
+    { src: 'assets/photos/p3.jpg', name: '《春草间的红韵》' },
+    { src: 'assets/photos/p4.jpg', name: '《童颜》' },
+  ];
+  let pIdx = 0;
+  let tear = null;
+
+  function setTear(px) {
+    const w = innerWidth;
+    const v = Math.max(0, Math.min(w, px));
+    tearL.style.setProperty('--tear', v.toFixed(1) + 'px');
+    tearL.style.setProperty('--tearOp', v > 6 ? '1' : '0');
+    tearL.style.transform = `translate3d(${(-v * 0.06).toFixed(1)}px,0,0)`;
+    return v;
   }
-  addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    const pan = Math.max(-120, Math.min(120, drag.pan + (e.clientX - drag.x) * 0.4));
-    s3.dataset.pan = pan;
-    bgImg.style.transform = `translateX(${pan}px) scale(1.06)`;
-    fgImg.style.transform = `translateX(${pan}px) scale(1.06)`;
+
+  function commitTear(vNow) {
+    tearL.animate(
+      [{ clipPath: `inset(0 ${vNow}px 0 0)` }, { clipPath: 'inset(0 100% 0 0)' }],
+      { duration: 260, easing: 'cubic-bezier(.3,.9,.3,1)', fill: 'forwards' }
+    ).onfinish = () => {
+      pIdx = (pIdx + 1) % PHOTOS.length;
+      const p = PHOTOS[pIdx];
+      bgPhoto.src = p.src;
+      fgPhoto.src = p.src;
+      tearImg.src = p.src;
+      photoTitle.textContent = p.name;
+      document.querySelectorAll('#strip button').forEach((b, i) => b.classList.toggle('on', i === pIdx));
+      // 纸屑沿着撕口崩开
+      for (let i = 0; i < 10; i++) burstMotes(innerWidth * (0.5 + Math.random() * 0.5), Math.random() * innerHeight, 2);
+      sfx('page', 1);
+      shakeTrack(180);
+      tearL.getAnimations().forEach((a) => a.cancel());
+      bgPhoto.style.filter = '';
+      setTear(0);
+      s3.classList.remove('dragging');
+    };
+  }
+
+  function releaseTear() {
+    if (!tear) return;
+    const w = innerWidth;
+    const v = tear.v;
+    tear = null;
+    s3.classList.remove('dragging');
+    if (v > w * 0.32) {
+      commitTear(v);
+    } else {
+      bgPhoto.src = PHOTOS[pIdx].src;   // 取消就把底层还原
+      const from = `inset(0 ${v}px 0 0)`;
+      tearL.animate([{ clipPath: from }, { clipPath: 'inset(0 0px 0 0)' }],
+        { duration: 420, easing: 'cubic-bezier(.2,.9,.2,1)', fill: 'forwards' })
+        .onfinish = () => { tearL.getAnimations().forEach((a) => a.cancel()); setTear(0); };
+    }
+  }
+
+  addEventListener('pointerdown', (e) => {
+    if (S.i !== 2 || e.button !== 0) return;
+    if (e.target.closest('button, a, .nav, .lightbox, .head')) return;
+    tear = { x0: e.clientX, v: 0, moved: false };
   }, { passive: true });
-  addEventListener('pointerup', () => { drag = null; });
+
+  addEventListener('pointermove', (e) => {
+    if (!tear) return;
+    const dx = tear.x0 - e.clientX;
+    if (dx > 10) {
+      tear.moved = true;
+      s3.classList.add('dragging');
+      if (typeof stopShoot === 'function') stopShoot();   // 拖拽了就不是在拍照
+      if (typeof flash !== 'undefined') flash.classList.remove('on');
+      if (!tear.peeking) {
+        tear.peeking = true;
+        bgPhoto.src = PHOTOS[(pIdx + 1) % PHOTOS.length].src;   // 撕开露出下一张
+        bgPhoto.style.filter = 'blur(2px) saturate(.9) brightness(.85)';
+      }
+      tear.v = setTear(dx);
+    }
+  }, { passive: true });
+
+  addEventListener('pointerup', () => { if (tear) releaseTear(); }, { passive: true });
+  addEventListener('pointercancel', () => { if (tear) releaseTear(); }, { passive: true });
 
   /* ---------- 生成 12 块碎片 ---------- */
   (function buildShards() {
@@ -1362,15 +1491,21 @@
     burstMotes(x, y, 6);
     sfx('shutter', 0.9);
   }
+  let shootStart = 0;
   addEventListener('pointerdown', (e) => {
     if (e.pointerType !== 'mouse' || e.button !== 0) return;
     if (S.i !== 2) return;
     if (e.target.closest('button, a, .nav, .lightbox')) return;
-    oneShot(e.clientX, e.clientY);
-    shootTimer = setInterval(() => oneShot(e.clientX, e.clientY), 190);
+    shootStart = performance.now();
+    // 先不拍，等 220ms：如果是拖拽就不是拍照
+    shootTimer = setTimeout(() => {
+      oneShot(e.clientX, e.clientY);
+      shootTimer = setInterval(() => oneShot(e.clientX, e.clientY), 190);
+    }, 220);
   }, { passive: true });
-  addEventListener('pointerup', () => { clearInterval(shootTimer); shootTimer = 0; }, { passive: true });
-  addEventListener('pointercancel', () => { clearInterval(shootTimer); shootTimer = 0; }, { passive: true });
+  function stopShoot() { clearTimeout(shootTimer); clearInterval(shootTimer); shootTimer = 0; }
+  addEventListener('pointerup', stopShoot, { passive: true });
+  addEventListener('pointercancel', stopShoot, { passive: true });
 
   /* ---------- 灯箱 ---------- */
   const lb = document.getElementById('lightbox');
