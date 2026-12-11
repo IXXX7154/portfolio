@@ -417,6 +417,23 @@
     background:url(assets/paper.jpg) center/cover;opacity:.14;mix-blend-mode:overlay;
   }
 
+  /* 文字被光标切开：上层克隆，按光标高度裁切并错位 */
+  .glitch{position:relative}
+  .glitch-ov{
+    position:absolute;left:0;top:0;margin:0;pointer-events:none;
+    clip-path:inset(calc(var(--gy,50%) - 2.6%) 0 calc(97.4% - var(--gy,50%)) 0) !important;
+    transform:translateX(var(--gx,0px));
+    will-change:clip-path,transform;
+  }
+
+  /* 冲击波 */
+  .shock{
+    position:fixed;left:0;top:0;width:160px;height:160px;margin:-80px 0 0 -80px;
+    border-radius:50%;pointer-events:none;z-index:86;
+    border:2px solid rgba(200,64,42,.9);
+    box-shadow:0 0 40px rgba(200,64,42,.35),inset 0 0 40px rgba(255,220,200,.25);
+  }
+
   /* 撕纸转场：九条竖片错落落下，边界参差 */
   .tear{position:fixed;inset:0;z-index:80;pointer-events:none;display:flex;visibility:hidden}
   .tear i{
@@ -762,6 +779,7 @@
   const tearStrips = [...tearEl.querySelectorAll('i')];
   function tearCover(dir, onCovered, onDone) {
     sfx('page', 1);
+    shockwave(innerWidth / 2, innerHeight / 2);
     tearEl.style.visibility = 'visible';
     const stagger = 34;
     const jitter = tearStrips.map(() => Math.random() * 60);
@@ -837,6 +855,8 @@
       clearTimeout(window.__busyGuard);
       return;
     }
+
+    shockwave(S.cx || innerWidth / 2, S.cy || innerHeight / 2);
 
     wipeEl.style.visibility = 'visible';
 
@@ -959,6 +979,8 @@
       S.cx += (e.clientX - S.cx) * .18 + (S.vx || 0) * .06;
       S.cy += (e.clientY - S.cy) * .18 + (S.vy || 0) * .06;
       cursor.style.transform = `translate3d(${S.cx}px,${S.cy}px,0) translate(-50%,-50%)`;
+      glitchAt(e.clientX, e.clientY);
+
       // 名字吹散
       nameChars.forEach((el, i) => {
         const st = charState[i];
@@ -1076,6 +1098,58 @@
         el.style.setProperty('--rx', '0deg');
       });
     });
+  }
+
+  /* ---------- 文字被切开 ---------- */
+  const glitchEls = [...document.querySelectorAll('.title2, .title3, .title4, .title5')];
+  glitchEls.forEach((el) => {
+    el.classList.add('glitch');
+    const ov = el.cloneNode(true);
+    ov.classList.add('glitch-ov');
+    ov.removeAttribute('id');
+    ov.setAttribute('aria-hidden', 'true');
+    ov.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id'));
+    el.appendChild(ov);
+  });
+
+  function glitchAt(x, y) {
+    glitchEls.forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width) return;
+      const inside = x > r.left - 200 && x < r.right + 200 && y > r.top - 260 && y < r.bottom + 260;
+      if (!inside) {
+        el.style.setProperty('--gy', '0%');
+        el.style.setProperty('--gx', '0px');
+        return;
+      }
+      const gy = Math.max(6, Math.min(94, ((y - r.top) / r.height) * 100));
+      const gx = Math.max(-22, Math.min(22, (x - (r.left + r.width / 2)) / 18));
+      el.style.setProperty('--gy', gy.toFixed(1) + '%');
+      el.style.setProperty('--gx', gx.toFixed(1) + 'px');
+    });
+  }
+
+  /* ---------- 冲击波 ---------- */
+  function shockwave(x, y) {
+    const ring = document.createElement('div');
+    ring.className = 'shock';
+    ring.style.left = x + 'px';
+    ring.style.top = y + 'px';
+    document.body.appendChild(ring);
+    ring.animate(
+      [
+        { transform: 'scale(.15)', opacity: 0.95, borderWidth: '3px' },
+        { transform: 'scale(2.6)', opacity: 0, borderWidth: '1px' },
+      ],
+      { duration: 760, easing: 'cubic-bezier(.15,.85,.25,1)', fill: 'both' }
+    ).onfinish = () => ring.remove();
+
+    // 冲击瞬间整屏轻微去色
+    const track0 = document.getElementById('track');
+    track0.animate(
+      [{ filter: 'saturate(1) contrast(1)' }, { filter: 'saturate(.55) contrast(1.06)' }, { filter: 'saturate(1) contrast(1)' }],
+      { duration: 420, easing: 'linear' }
+    );
   }
 
   /* ---------- 尘埃拖尾 ---------- */
